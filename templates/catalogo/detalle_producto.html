@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block titulo %}{{ producto.nombre }}{% endblock %}
+
+{% block contenido %}
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="card tarjeta-producto overflow-hidden">
+      {% if producto.imagen %}
+      <img src="{{ producto.imagen.url }}" class="img-fluid w-100" style="max-height: 340px; object-fit: cover;" alt="{{ producto.nombre }}">
+      {% else %}
+      <div class="sin-imagen" style="height: 320px;">🦴</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-md-7">
+    <div class="card tarjeta-producto">
+      <div class="card-body p-4">
+        <span class="badge etiqueta mb-2">{{ producto.categoria.nombre }}</span>
+        <h1 class="h3 fw-bold" style="color: var(--patitas-primario);">{{ producto.nombre }}</h1>
+        <p class="precio fs-3 my-2">${{ producto.precio|floatformat:0 }}</p>
+        <p class="text-muted small">Disponibles en inventario: <strong>{{ producto.stock }}</strong></p>
+        <p class="mt-3">{{ producto.descripcion|default:"Producto seleccionado para mascotas en Cali." }}</p>
+
+        {% if producto.stock > 0 %}
+        <form method="post" action="{% url 'pedidos:agregar_al_carrito' producto.id %}" class="row g-2 align-items-center mt-3">
+          {% csrf_token %}
+          <div class="col-auto">
+            <label for="cantidad" class="col-form-label fw-semibold">Cantidad:</label>
+          </div>
+          <div class="col-auto">
+            <input type="number" id="cantidad" name="cantidad" min="1" max="{{ producto.stock }}" value="1"
+                   class="form-control" style="width: 90px;">
+          </div>
+          <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Agregar al carrito</button>
+          </div>
+        </form>
+        {% else %}
+        <div class="alert alert-secondary mt-4 mb-0">Producto temporalmente agotado.</div>
+        {% endif %}
+
+        <div class="mt-4">
+          <a href="{% url 'catalogo:lista_productos' %}" class="btn btn-outline-secondary">Volver al catálogo</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

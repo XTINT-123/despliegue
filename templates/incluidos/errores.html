@@ -1,0 +1,10 @@
+{% if errores %}
+<div class="alert alert-danger" role="alert">
+  <strong>Revise lo siguiente:</strong>
+  <ul class="mb-0">
+    {% for error in errores %}
+    <li>{{ error }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

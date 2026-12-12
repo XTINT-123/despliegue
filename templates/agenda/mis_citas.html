@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Mis citas{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 fw-bold mb-0" style="color: var(--patitas-primario);">Mis citas agendadas</h1>
+  <a href="{% url 'catalogo:lista_servicios' %}" class="btn btn-primary btn-sm">+ Nueva cita</a>
+</div>
+
+{% if citas %}
+<div class="card tarjeta-servicio">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Servicio</th>
+            <th>Mascota</th>
+            <th>Fecha y hora</th>
+            <th>Estado</th>
+            <th class="text-end pe-4">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cita in citas %}
+          <tr>
+            <td class="ps-4">
+              <div class="fw-semibold">{{ cita.servicio.nombre }}</div>
+              <small class="text-muted">{{ cita.servicio.get_tipo_display }} · ${{ cita.servicio.precio|floatformat:0 }}</small>
+            </td>
+            <td>{{ cita.mascota.nombre }}</td>
+            <td>{{ cita.fecha_hora|date:"d/m/Y H:i" }}</td>
+            <td><span class="badge etiqueta">{{ cita.get_estado_display }}</span></td>
+            <td class="text-end pe-4">
+              {% if cita.estado == 'SOLICITADA' or cita.estado == 'CONFIRMADA' %}
+              <form method="post" action="{% url 'agenda:cancelar_cita' cita.id %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+              </form>
+              {% else %}
+              <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info">Aún no tienes citas registradas. Explora nuestros servicios para agendar.</div>
+{% endif %}
+{% endblock %}

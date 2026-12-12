@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Mi perfil{% endblock %}
+
+{% block contenido %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card tarjeta-producto">
+      <div class="card-body p-4">
+        <h1 class="h4 fw-bold mb-3" style="color: var(--patitas-primario);">Datos de mi perfil</h1>
+
+        {% include 'incluidos/errores.html' %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Usuario</label>
+            <input type="text" class="form-control" value="{{ user.username }}" disabled>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="first_name" class="form-label">Nombre *</label>
+              <input type="text" class="form-control" id="first_name" name="first_name" value="{{ user.first_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label for="last_name" class="form-label">Apellido</label>
+              <input type="text" class="form-control" id="last_name" name="last_name" value="{{ user.last_name }}">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="email" class="form-label">Correo electrónico *</label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label for="telefono" class="form-label">Teléfono</label>
+              <input type="text" class="form-control" id="telefono" name="telefono" value="{{ perfil.telefono }}">
+            </div>
+            <div class="col-md-4">
+              <label for="barrio" class="form-label">Barrio</label>
+              <input type="text" class="form-control" id="barrio" name="barrio" value="{{ perfil.barrio }}">
+            </div>
+            <div class="col-md-4">
+              <label for="direccion" class="form-label">Dirección</label>
+              <input type="text" class="form-control" id="direccion" name="direccion" value="{{ perfil.direccion }}">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card tarjeta-producto">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h4 fw-bold mb-0" style="color: var(--patitas-primario);">Mis mascotas</h2>
+          <a href="{% url 'usuarios:nueva_mascota' %}" class="btn btn-sm btn-success">+ Nueva mascota</a>
+        </div>
+
+        {% if mascotas %}
+        <div class="list-group list-group-flush">
+          {% for mascota in mascotas %}
+          <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <div>
+              <strong>{{ mascota.nombre }}</strong>
+              <span class="badge etiqueta ms-2">{{ mascota.get_especie_display }}</span>
+              {% if mascota.raza %}<small class="text-muted ms-1">· {{ mascota.raza }}</small>{% endif %}
+            </div>
+            <span class="text-muted small">{{ mascota.edad_anios }} año{{ mascota.edad_anios|pluralize:"s" }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Aún no has registrado mascotas. Agrega la primera para agendar servicios.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

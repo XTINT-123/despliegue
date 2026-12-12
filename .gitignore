@@ -1,0 +1,21 @@
+@'
+vpatitas/
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyc
+.env
+db.sqlite3
+media/
+staticfiles/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+revision_despliegue.csv
+resultados.xml
+'@ | Out-File -Encoding utf8 .gitignore
+
+git rm --cached db.sqlite3

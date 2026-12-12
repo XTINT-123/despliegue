@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Panel de operación{% endblock %}
+
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1" style="color: var(--patitas-primario);">Panel de operación · Patitas del Valle</h1>
+    <p class="text-muted mb-0">Alertas de inventario, estado de pedidos y gestión de citas en Cali.</p>
+  </div>
+  <a href="/admin/" class="btn btn-outline-primary btn-sm">Ir al Django Admin</a>
+</div>
+
+<div class="card tarjeta-producto mb-4">
+  <div class="card-body p-4">
+    <h2 class="h5 fw-bold mb-3">Alertas de bajo stock (5 unidades o menos)</h2>
+    {% if productos_bajo_stock %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th>Estado actual</th>
+            <th style="width: 220px;">Actualizar stock</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for prod in productos_bajo_stock %}
+          <tr>
+            <td class="fw-semibold">{{ prod.nombre }}</td>
+            <td>{{ prod.categoria.nombre }}</td>
+            <td>
+              {% if prod.stock == 0 %}
+              <span class="badge bg-danger">Agotado (0)</span>
+              {% else %}
+              <span class="badge bg-warning text-dark">Bajo ({{ prod.stock }})</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="post" class="d-flex gap-1">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="ajustar_stock">
+                <input type="hidden" name="producto_id" value="{{ prod.id }}">
+                <input type="number" name="stock" min="0" value="{{ prod.stock }}" class="form-control form-control-sm" style="width: 85px;">
+                <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="alert alert-success mb-0">Todo el inventario tiene más de 5 unidades disponibles.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card tarjeta-producto h-100">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Pedidos recientes</h2>
+        {% if pedidos_recientes %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>#</th>
+                <th>Cliente</th>
+                <th>Total</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ped in pedidos_recientes %}
+              <tr>
+                <td><a href="{% url 'pedidos:detalle_pedido' ped.id %}">#{{ ped.id }}</a></td>
+                <td>{{ ped.cliente.username }}</td>
+                <td class="precio">${{ ped.total|floatformat:0 }}</td>
+                <td>
+                  <form method="post" class="d-flex gap-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="estado_pedido">
+                    <input type="hidden" name="pedido_id" value="{{ ped.id }}">
+                    <select name="estado" class="form-select form-select-sm">
+                      {% for cod, lbl in estados_pedido %}
+                      <option value="{{ cod }}" {% if ped.estado == cod %}selected{% endif %}>{{ lbl }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">OK</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No hay pedidos registrados aún.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card tarjeta-servicio h-100">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Citas recientes</h2>
+        {% if citas_recientes %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Servicio</th>
+                <th>Mascota</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cita in citas_recientes %}
+              <tr>
+                <td>{{ cita.servicio.nombre }}</td>
+                <td>{{ cita.mascota.nombre }}</td>
+                <td class="small">{{ cita.fecha_hora|date:"d/m H:i" }}</td>
+                <td>
+                  <form method="post" class="d-flex gap-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="estado_cita">
+                    <input type="hidden" name="cita_id" value="{{ cita.id }}">
+                    <select name="estado" class="form-select form-select-sm">
+                      {% for cod, lbl in estados_cita %}
+                      <option value="{{ cod }}" {% if cita.estado == cod %}selected{% endif %}>{{ lbl }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">OK</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No hay citas agendadas aún.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

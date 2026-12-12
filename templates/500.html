@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Error interno del servidor (500){% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center my-5">
+  <div class="col-md-8 col-lg-6">
+    <div class="card tarjeta-producto text-center">
+      <div class="card-body p-5">
+        <span class="badge bg-danger mb-3">Error 500</span>
+        <h1 class="h2 fw-bold mb-2" style="color: var(--patitas-primario);">Algo salió mal en el servidor</h1>
+        <p class="text-muted mb-4">
+          Ocurrió un inconveniente inesperado al procesar tu solicitud. Intenta nuevamente en unos instantes.
+        </p>
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+          <a href="{% url 'inicio' %}" class="btn btn-primary">Volver al inicio</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Registrar mascota{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-6 col-md-8">
+    <div class="card tarjeta-producto">
+      <div class="card-body p-4">
+        <h1 class="h4 fw-bold mb-3" style="color: var(--patitas-primario);">Registrar nueva mascota</h1>
+
+        {% include 'incluidos/errores.html' %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="nombre" class="form-label">Nombre *</label>
+            <input type="text" class="form-control" id="nombre" name="nombre" value="{{ datos.nombre }}" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="especie" class="form-label">Especie *</label>
+              <select class="form-select" id="especie" name="especie">
+                {% for codigo, etiqueta in especies %}
+                <option value="{{ codigo }}" {% if datos.especie == codigo %}selected{% endif %}>{{ etiqueta }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="edad_anios" class="form-label">Edad (años) *</label>
+              <input type="number" min="0" max="35" class="form-control" id="edad_anios" name="edad_anios" value="{{ datos.edad_anios }}" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="raza" class="form-label">Raza</label>
+            <input type="text" class="form-control" id="raza" name="raza" value="{{ datos.raza }}">
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Guardar mascota</button>
+            <a href="{% url 'usuarios:perfil' %}" class="btn btn-outline-secondary">Volver al perfil</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

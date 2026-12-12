@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Confirmar pedido{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 fw-bold mb-4" style="color: var(--patitas-primario);">Confirmar pedido en Patitas del Valle</h1>
+
+{% include 'incluidos/errores.html' %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card tarjeta-producto">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Datos de entrega y pago</h2>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="direccion_entrega" class="form-label">Dirección de entrega en Cali *</label>
+            <input type="text" class="form-control" id="direccion_entrega" name="direccion_entrega"
+                   value="{{ direccion_entrega }}" placeholder="Ej. Cra. 44 # 9C-12, Barrio..." required>
+          </div>
+
+          <div class="mb-3">
+            <label for="metodo_pago" class="form-label">Método de pago</label>
+            <select class="form-select" id="metodo_pago" name="metodo_pago">
+              {% for codigo, etiqueta in metodos_pago %}
+              <option value="{{ codigo }}" {% if metodo_pago == codigo %}selected{% endif %}>{{ etiqueta }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-4">
+            <label for="notas" class="form-label">Notas adicionales (opcional)</label>
+            <input type="text" class="form-control" id="notas" name="notas" value="{{ notas }}"
+                   placeholder="Portería, horario preferido, referencia...">
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-lg">Confirmar compra</button>
+            <a href="{% url 'pedidos:ver_carrito' %}" class="btn btn-outline-secondary btn-lg">Volver al carrito</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card tarjeta-producto">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Resumen del pedido</h2>
+        <ul class="list-group list-group-flush mb-3">
+          {% for item in items %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold">{{ item.producto.nombre }}</div>
+              <small class="text-muted">{{ item.cantidad }} × ${{ item.producto.precio|floatformat:0 }}</small>
+            </div>
+            <span class="fw-semibold">${{ item.subtotal|floatformat:0 }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+          <span class="fw-bold fs-5">Total</span>
+          <span class="precio fs-4">${{ total|floatformat:0 }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

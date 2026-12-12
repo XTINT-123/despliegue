@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Página no encontrada (404){% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center my-5">
+  <div class="col-md-8 col-lg-6">
+    <div class="card tarjeta-producto text-center">
+      <div class="card-body p-5">
+        <span class="badge etiqueta mb-3">Error 404</span>
+        <h1 class="h2 fw-bold mb-2" style="color: var(--patitas-primario);">Esta ruta no existe en Patitas del Valle</h1>
+        <p class="text-muted mb-4">
+          Es posible que el enlace haya cambiado o que el producto, pedido o cita consultada no esté disponible.
+        </p>
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+          <a href="{% url 'inicio' %}" class="btn btn-primary">Ir al inicio</a>
+          <a href="{% url 'catalogo:lista_productos' %}" class="btn btn-outline-primary">Ver catálogo</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

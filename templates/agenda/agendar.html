@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Agendar {{ servicio.nombre }}{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-7 col-md-9">
+    <div class="card tarjeta-servicio">
+      <div class="card-body p-4">
+        <span class="badge etiqueta mb-2">{{ servicio.get_tipo_display }} · {{ servicio.duracion_minutos }} min</span>
+        <h1 class="h3 fw-bold mb-1" style="color: var(--patitas-primario);">Agendar: {{ servicio.nombre }}</h1>
+        <p class="text-muted mb-3">
+          Horario de atención en Cali: lunes a sábado de 08:00 a 18:00 · Valor: <strong class="precio">${{ servicio.precio|floatformat:0 }}</strong>
+        </p>
+
+        {% include 'incluidos/errores.html' %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="mascota_id" class="form-label">Mascota *</label>
+            <select class="form-select" id="mascota_id" name="mascota_id" required>
+              <option value="">Selecciona una mascota...</option>
+              {% for m in mascotas %}
+              <option value="{{ m.id }}" {% if mascota_id_seleccionada == m.id|stringformat:"s" %}selected{% endif %}>
+                {{ m.nombre }} ({{ m.get_especie_display }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="fecha_hora" class="form-label">Fecha y hora *</label>
+            <input type="datetime-local" class="form-control" id="fecha_hora" name="fecha_hora"
+                   value="{{ fecha_hora_valor }}" required>
+          </div>
+
+          <div class="mb-4">
+            <label for="observaciones" class="form-label">Observaciones (opcional)</label>
+            <input type="text" class="form-control" id="observaciones" name="observaciones"
+                   value="{{ observaciones }}" placeholder="Ej. alergias, temperamento, preferencia de corte...">
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Confirmar cita</button>
+            <a href="{% url 'catalogo:lista_servicios' %}" class="btn btn-outline-secondary">Volver a servicios</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

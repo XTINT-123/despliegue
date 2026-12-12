@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Catálogo de productos{% endblock %}
+
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1" style="color: var(--patitas-primario);">Catálogo de productos</h1>
+    <p class="text-muted mb-0">Alimento, accesorios y cuidado para tu mascota en Cali.</p>
+  </div>
+  {% if user.is_superuser or user.is_staff %}
+  <form method="post" action="{% url 'catalogo:inicializar' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-primary btn-sm">Cargar datos de ejemplo</button>
+  </form>
+  {% endif %}
+</div>
+
+<form method="get" class="card tarjeta-producto mb-4">
+  <div class="card-body p-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-6">
+        <input type="text" name="q" class="form-control" placeholder="Buscar producto o categoría..." value="{{ consulta }}">
+      </div>
+      <div class="col-md-4">
+        <select name="categoria" class="form-select">
+          <option value="">Todas las categorías</option>
+          {% for cat in categorias %}
+          <option value="{{ cat.id }}" {% if categoria_seleccionada == cat.id|stringformat:"s" %}selected{% endif %}>
+            {{ cat.nombre }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if productos %}
+<div class="row g-4">
+  {% for producto in productos %}
+  <div class="col-sm-6 col-lg-4">
+    <div class="card tarjeta-producto h-100">
+      {% if producto.imagen %}
+      <img src="{{ producto.imagen.url }}" class="card-img-top imagen-producto" alt="{{ producto.nombre }}">
+      {% else %}
+      <div class="sin-imagen">🦴</div>
+      {% endif %}
+      <div class="card-body d-flex flex-column">
+        <div class="mb-2">
+          <span class="badge etiqueta">{{ producto.categoria.nombre }}</span>
+          {% if producto.stock <= 5 and producto.stock > 0 %}
+          <span class="badge bg-warning text-dark">Últimas {{ producto.stock }}</span>
+          {% elif producto.stock == 0 %}
+          <span class="badge bg-secondary">Agotado</span>
+          {% endif %}
+        </div>
+        <h2 class="h5 fw-bold">{{ producto.nombre }}</h2>
+        <p class="text-muted small flex-grow-1">{{ producto.descripcion|truncatewords:18 }}</p>
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <span class="precio fs-5">${{ producto.precio|floatformat:0 }}</span>
+          <a href="{% url 'catalogo:detalle_producto' producto.id %}" class="btn btn-sm btn-primary">Ver detalle</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">No encontramos productos con ese filtro. Prueba limpiando la búsqueda.</div>
+{% endif %}
+{% endblock %}
