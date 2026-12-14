@@ -12,7 +12,7 @@
 
         {% include 'incluidos/errores.html' %}
 
-        <form method="post" novalidate>
+        <form method="post" novalidate id="form-registro">
           {% csrf_token %}
           <div class="row g-3">
             <div class="col-md-6">
@@ -28,20 +28,20 @@
               <input type="text" class="form-control" id="first_name" name="first_name" value="{{ datos.first_name }}" required>
             </div>
             <div class="col-md-6">
-              <label for="last_name" class="form-label">Apellido</label>
-              <input type="text" class="form-control" id="last_name" name="last_name" value="{{ datos.last_name }}">
+              <label for="last_name" class="form-label">Apellido *</label>
+              <input type="text" class="form-control" id="last_name" name="last_name" value="{{ datos.last_name }}" required>
             </div>
             <div class="col-md-4">
-              <label for="telefono" class="form-label">Teléfono</label>
-              <input type="text" class="form-control" id="telefono" name="telefono" value="{{ datos.telefono }}">
+              <label for="telefono" class="form-label">Teléfono *</label>
+              <input type="text" class="form-control" id="telefono" name="telefono" value="{{ datos.telefono }}" required>
             </div>
             <div class="col-md-4">
-              <label for="barrio" class="form-label">Barrio (Cali)</label>
-              <input type="text" class="form-control" id="barrio" name="barrio" value="{{ datos.barrio }}">
+              <label for="barrio" class="form-label">Barrio (Cali) *</label>
+              <input type="text" class="form-control" id="barrio" name="barrio" value="{{ datos.barrio }}" required>
             </div>
             <div class="col-md-4">
-              <label for="direccion" class="form-label">Dirección</label>
-              <input type="text" class="form-control" id="direccion" name="direccion" value="{{ datos.direccion }}">
+              <label for="direccion" class="form-label">Dirección *</label>
+              <input type="text" class="form-control" id="direccion" name="direccion" value="{{ datos.direccion }}" required>
             </div>
             <div class="col-md-6">
               <label for="password" class="form-label">Contraseña *</label>
@@ -65,4 +65,12 @@
     </div>
   </div>
 </div>
+
+<script>
+  document.getElementById("form-registro")?.addEventListener("submit", function () {
+    this.querySelectorAll('input[type="text"], input[type="email"]').forEach(function (campo) {
+      campo.value = campo.value.trim();
+    });
+  });
+</script>
 {% endblock %}

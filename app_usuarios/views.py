@@ -15,12 +15,33 @@ CAMPOS_REGISTRO = ("username", "first_name", "last_name", "email", "telefono", "
 ESPECIES_VALIDAS = {codigo for codigo, _ in Mascota.ESPECIES}
 
 
+def _validar_datos_contacto(datos, errores):
+    """Valida que apellido, teléfono, dirección y barrio no estén vacíos ni sean solo espacios."""
+    if not datos.get("last_name"):
+        errores.append("El apellido es obligatorio.")
+
+    telefono = datos.get("telefono", "")
+    digitos_tel = "".join(ch for ch in telefono if ch.isdigit())
+    if not telefono:
+        errores.append("El teléfono es obligatorio.")
+    elif len(digitos_tel) < 7:
+        errores.append("Ingresa un número de teléfono válido (al menos 7 dígitos).")
+
+    if not datos.get("direccion"):
+        errores.append("La dirección en Cali es obligatoria.")
+
+    if not datos.get("barrio"):
+        errores.append("El barrio es obligatorio.")
+
+
 def validar_registro(datos, password, password2):
     """Devuelve una lista con los mensajes de error (vacía si todo está bien)."""
     errores = []
 
     if not datos["username"]:
         errores.append("El nombre de usuario es obligatorio.")
+    elif " " in datos["username"]:
+        errores.append("El nombre de usuario no debe contener espacios.")
     elif len(datos["username"]) > 150:
         errores.append("El nombre de usuario no puede superar los 150 caracteres.")
     elif User.objects.filter(username__iexact=datos["username"]).exists():
@@ -35,8 +56,10 @@ def validar_registro(datos, password, password2):
     elif User.objects.filter(email__iexact=correo).exists():
         errores.append("Ese correo electrónico ya está registrado.")
 
-    if not password:
-        errores.append("Debe ingresar una contraseña.")
+    _validar_datos_contacto(datos, errores)
+
+    if not password or not password.strip():
+        errores.append("Debe ingresar una contraseña válida (no solo espacios).")
     elif password != password2:
         errores.append("Las contraseñas no coinciden.")
     else:
@@ -127,6 +150,16 @@ def perfil_view(request):
             errores.append("El correo electrónico no es válido.")
         elif User.objects.filter(email__iexact=email).exclude(pk=request.user.pk).exists():
             errores.append("Ese correo electrónico ya está en uso por otra cuenta.")
+
+        _validar_datos_contacto(
+            {
+                "last_name": last_name,
+                "telefono": telefono,
+                "direccion": direccion,
+                "barrio": barrio,
+            },
+            errores,
+        )
 
         if not errores:
             request.user.first_name = first_name

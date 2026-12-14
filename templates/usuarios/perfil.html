@@ -11,7 +11,7 @@
 
         {% include 'incluidos/errores.html' %}
 
-        <form method="post" novalidate>
+        <form method="post" novalidate id="form-perfil">
           {% csrf_token %}
           <div class="mb-3">
             <label class="form-label">Usuario</label>
@@ -23,8 +23,8 @@
               <input type="text" class="form-control" id="first_name" name="first_name" value="{{ user.first_name }}" required>
             </div>
             <div class="col-md-6">
-              <label for="last_name" class="form-label">Apellido</label>
-              <input type="text" class="form-control" id="last_name" name="last_name" value="{{ user.last_name }}">
+              <label for="last_name" class="form-label">Apellido *</label>
+              <input type="text" class="form-control" id="last_name" name="last_name" value="{{ user.last_name }}" required>
             </div>
           </div>
           <div class="mb-3">
@@ -33,16 +33,16 @@
           </div>
           <div class="row g-3 mb-3">
             <div class="col-md-4">
-              <label for="telefono" class="form-label">Teléfono</label>
-              <input type="text" class="form-control" id="telefono" name="telefono" value="{{ perfil.telefono }}">
+              <label for="telefono" class="form-label">Teléfono *</label>
+              <input type="text" class="form-control" id="telefono" name="telefono" value="{{ perfil.telefono }}" required>
             </div>
             <div class="col-md-4">
-              <label for="barrio" class="form-label">Barrio</label>
-              <input type="text" class="form-control" id="barrio" name="barrio" value="{{ perfil.barrio }}">
+              <label for="barrio" class="form-label">Barrio *</label>
+              <input type="text" class="form-control" id="barrio" name="barrio" value="{{ perfil.barrio }}" required>
             </div>
             <div class="col-md-4">
-              <label for="direccion" class="form-label">Dirección</label>
-              <input type="text" class="form-control" id="direccion" name="direccion" value="{{ perfil.direccion }}">
+              <label for="direccion" class="form-label">Dirección *</label>
+              <input type="text" class="form-control" id="direccion" name="direccion" value="{{ perfil.direccion }}" required>
             </div>
           </div>
           <button type="submit" class="btn btn-primary">Guardar cambios</button>
@@ -86,4 +86,12 @@
     </div>
   </div>
 </div>
+
+<script>
+  document.getElementById("form-perfil")?.addEventListener("submit", function () {
+    this.querySelectorAll('input[type="text"], input[type="email"]').forEach(function (campo) {
+      campo.value = campo.value.trim();
+    });
+  });
+</script>
 {% endblock %}
