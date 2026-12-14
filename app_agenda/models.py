@@ -23,6 +23,7 @@ class Cita(models.Model):
     servicio = models.ForeignKey(Servicio, on_delete=models.PROTECT)
     fecha_hora = models.DateTimeField(verbose_name="Fecha y hora")
     estado = models.CharField(max_length=10, choices=ESTADOS, default="SOLICITADA")
+    pagada = models.BooleanField(default=False)
     observaciones = models.CharField(max_length=200, blank=True)
     creada_en = models.DateTimeField(auto_now_add=True)
 

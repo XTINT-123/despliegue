@@ -31,7 +31,14 @@
             </td>
             <td>{{ cita.mascota.nombre }}</td>
             <td>{{ cita.fecha_hora|date:"d/m/Y H:i" }}</td>
-            <td><span class="badge etiqueta">{{ cita.get_estado_display }}</span></td>
+            <td>
+              <span class="badge etiqueta">{{ cita.get_estado_display }}</span>
+              {% if cita.pagada %}
+              <span class="badge bg-success ms-1">Pagado</span>
+              {% else %}
+              <span class="badge bg-warning text-dark ms-1">Pendiente de pago</span>
+              {% endif %}
+            </td>
             <td class="text-end pe-4">
               {% if cita.estado == 'SOLICITADA' or cita.estado == 'CONFIRMADA' %}
               <form method="post" action="{% url 'agenda:cancelar_cita' cita.id %}" class="d-inline">

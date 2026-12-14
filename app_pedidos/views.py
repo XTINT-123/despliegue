@@ -98,7 +98,7 @@ def _construir_servicios_carrito(request):
             continue
 
         cita = (
-            Cita.objects.filter(pk=cita_id, estado__in=["SOLICITADA", "CONFIRMADA"])
+            Cita.objects.filter(pk=cita_id, estado__in=["SOLICITADA", "CONFIRMADA"], pagada=False)
             .select_related("servicio", "mascota")
             .first()
         )
@@ -310,6 +310,7 @@ def confirmar_pedido(request):
                 with transaction.atomic():
                     total_confirmado = Decimal("0.00")
                     lineas_preparadas = []
+                    servicios_confirmados = []
 
                     for item in items:
                         prod_bloqueado = Producto.objects.select_for_update().get(pk=item["producto"].pk)
@@ -327,44 +328,66 @@ def confirmar_pedido(request):
                     for serv_item in servicios_carrito:
                         cita_activa = (
                             Cita.objects.select_for_update()
-                            .filter(pk=serv_item["cita_id"], estado__in=["SOLICITADA", "CONFIRMADA"])
-                            .select_related("servicio")
+                            .filter(
+                                pk=serv_item["cita_id"],
+                                estado__in=["SOLICITADA", "CONFIRMADA"],
+                                pagada=False,
+                            )
+                            .select_related("servicio", "mascota")
                             .first()
                         )
                         if cita_activa is None:
                             raise ValueError(
-                                f"La cita para '{serv_item['nombre']}' ya no está activa."
+                                f"La cita para '{serv_item['nombre']}' ya no está activa o ya fue pagada."
                             )
                         precio_serv = _precio_seguro(cita_activa.servicio.precio)
                         total_confirmado += precio_serv
-
-                    notas_finales = notas
-                    if servicios_carrito and not lineas_preparadas:
-                        resumen_serv = ", ".join(
-                            f"{s['nombre']} ({s['mascota']} - {s['fecha_hora']})" for s in servicios_carrito
+                        servicios_confirmados.append(
+                            {
+                                "cita": cita_activa,
+                                "servicio": cita_activa.servicio,
+                                "nombre": serv_item["nombre"],
+                                "mascota": serv_item["mascota"],
+                                "fecha_hora": serv_item["fecha_hora"],
+                                "precio": precio_serv,
+                            }
                         )
-                        extra_nota = f"Servicios incluidos: {resumen_serv}"
-                        notas_finales = f"{notas} | {extra_nota}".strip(" |") if notas else extra_nota
 
                     pedido = Pedido.objects.create(
                         cliente=request.user,
                         estado="PENDIENTE",
                         metodo_pago=metodo_pago,
                         direccion_entrega=direccion,
-                        notas=notas_finales,
+                        notas=notas,
                         total=max(Decimal("0.00"), total_confirmado),
                     )
 
                     for prod_bloqueado, cantidad in lineas_preparadas:
                         DetallePedido.objects.create(
                             pedido=pedido,
+                            tipo_item="PRODUCTO",
                             producto=prod_bloqueado,
+                            servicio=None,
                             nombre_producto=prod_bloqueado.nombre,
                             precio_unitario=prod_bloqueado.precio,
                             cantidad=cantidad,
                         )
                         prod_bloqueado.stock -= cantidad
                         prod_bloqueado.save(update_fields=["stock"])
+
+                    for serv_conf in servicios_confirmados:
+                        DetallePedido.objects.create(
+                            pedido=pedido,
+                            tipo_item="SERVICIO",
+                            producto=None,
+                            servicio=serv_conf["servicio"],
+                            nombre_producto=f"{serv_conf['nombre']} ({serv_conf['mascota']} - {serv_conf['fecha_hora']})"[:120],
+                            precio_unitario=serv_conf["precio"],
+                            cantidad=1,
+                        )
+                        cita_obj = serv_conf["cita"]
+                        cita_obj.pagada = True
+                        cita_obj.save(update_fields=["pagada"])
 
                     request.session["carrito"] = {}
                     request.session["servicios_carrito"] = []
