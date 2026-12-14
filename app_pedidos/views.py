@@ -1,4 +1,5 @@
 from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -6,12 +7,17 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from app_catalogo.models import Producto
-from app_usuarios.decoradores import es_administrador
-from .models import DetallePedido, Pedido
 from app_agenda.models import Cita
-from app_usuarios.decoradores import solo_administrador
+from app_catalogo.models import Producto
+from app_usuarios.decoradores import es_administrador, solo_administrador
 
+from .models import DetallePedido, Pedido
+
+
+def _precio_seguro(precio):
+    if precio is None or precio < Decimal("0.00"):
+        return Decimal("0.00")
+    return precio
 
 
 def _obtener_carrito(request):
@@ -32,7 +38,11 @@ def _construir_items_carrito(carrito):
             ids_a_eliminar.append(prod_id_str)
             continue
 
-        producto = Producto.objects.filter(pk=int(prod_id_str), disponible=True).select_related("categoria").first()
+        producto = (
+            Producto.objects.filter(pk=int(prod_id_str), disponible=True)
+            .select_related("categoria")
+            .first()
+        )
         if producto is None:
             ids_a_eliminar.append(prod_id_str)
             continue
@@ -51,7 +61,8 @@ def _construir_items_carrito(carrito):
             cantidad = producto.stock
             carrito[prod_id_str] = cantidad
 
-        subtotal = producto.precio * cantidad
+        precio_unitario = _precio_seguro(producto.precio)
+        subtotal = max(Decimal("0.00"), precio_unitario * cantidad)
         total += subtotal
         items.append(
             {
@@ -64,7 +75,7 @@ def _construir_items_carrito(carrito):
     for prod_id_str in ids_a_eliminar:
         carrito.pop(prod_id_str, None)
 
-    return items, total, bool(ids_a_eliminar)
+    return items, max(Decimal("0.00"), total), bool(ids_a_eliminar)
 
 
 def ver_carrito(request):
@@ -226,6 +237,10 @@ def confirmar_pedido(request):
                             raise ValueError(
                                 f"Stock insuficiente para '{prod_bloqueado.nombre}' (disponibles: {prod_bloqueado.stock})."
                             )
+                        if prod_bloqueado.precio is None or prod_bloqueado.precio < Decimal("0.00"):
+                            raise ValueError(
+                                f"El producto '{prod_bloqueado.nombre}' tiene un precio no válido."
+                            )
                         total_confirmado += prod_bloqueado.precio * item["cantidad"]
                         lineas_preparadas.append((prod_bloqueado, item["cantidad"]))
 
@@ -235,7 +250,7 @@ def confirmar_pedido(request):
                         metodo_pago=metodo_pago,
                         direccion_entrega=direccion,
                         notas=notas,
-                        total=total_confirmado,
+                        total=max(Decimal("0.00"), total_confirmado),
                     )
 
                     for prod_bloqueado, cantidad in lineas_preparadas:

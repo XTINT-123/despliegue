@@ -1,4 +1,5 @@
 from datetime import datetime, time, timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -8,11 +9,21 @@ from django.views.decorators.http import require_POST
 
 from app_catalogo.models import Servicio
 from app_usuarios.models import Mascota
+
 from .models import Cita
 
 HORA_APERTURA = time(8, 0)
 HORA_CIERRE = time(18, 0)
 CUPO_MAXIMO_SIMULTANEO = 2
+
+
+def _formatear_hora_ampm(valor_hora):
+    """Formatea un objeto time en estilo 12 horas con 'a. m.' o 'p. m.'."""
+    hora_12 = valor_hora.hour % 12
+    if hora_12 == 0:
+        hora_12 = 12
+    sufijo = "a. m." if valor_hora.hour < 12 else "p. m."
+    return f"{hora_12}:{valor_hora.minute:02d} {sufijo}"
 
 
 def _parsear_fecha_hora(texto_fecha_hora):
@@ -51,7 +62,11 @@ def _validar_reglas_cita(usuario, mascota, servicio, fecha_hora_dt):
     hora_fin_cita = fin_cita.time()
 
     if hora_inicio_cita < HORA_APERTURA or fin_cita.date() != cita_local.date() or hora_fin_cita > HORA_CIERRE:
-        errores.append("El horario de atención es de lunes a sábado entre las 08:00 y las 18:00.")
+        apertura_txt = _formatear_hora_ampm(HORA_APERTURA)
+        cierre_txt = _formatear_hora_ampm(HORA_CIERRE)
+        errores.append(
+            f"El horario de atención es de lunes a sábado entre las {apertura_txt} y las {cierre_txt}."
+        )
 
     if errores:
         return errores
@@ -71,8 +86,9 @@ def _validar_reglas_cita(usuario, mascota, servicio, fecha_hora_dt):
             choques_servicio += 1
 
     if choques_servicio >= CUPO_MAXIMO_SIMULTANEO:
+        hora_cita_txt = _formatear_hora_ampm(cita_local.time())
         errores.append(
-            f"No hay cupo disponible para '{servicio.nombre}' en el horario de {cita_local:%d/%m/%Y %H:%M}."
+            f"No hay cupo disponible para '{servicio.nombre}' el {cita_local:%d/%m/%Y} a las {hora_cita_txt}."
         )
 
     # Verificar que la misma mascota no tenga otra cita activa cruzada
@@ -87,8 +103,9 @@ def _validar_reglas_cita(usuario, mascota, servicio, fecha_hora_dt):
             otra_dur = otra.servicio.duracion_minutos or 60
             otra_fin = otra_inicio + timedelta(minutes=otra_dur)
             if cita_local < otra_fin and fin_cita > otra_inicio:
+                otra_hora_txt = _formatear_hora_ampm(otra_inicio.time())
                 errores.append(
-                    f"{mascota.nombre} ya tiene una cita programada en ese horario ({otra_inicio:%H:%M})."
+                    f"{mascota.nombre} ya tiene una cita programada en ese horario ({otra_hora_txt})."
                 )
                 break
 
@@ -124,19 +141,31 @@ def agendar(request, servicio_id):
 
         if not errores and mascota is not None and fecha_hora_dt is not None:
             with transaction.atomic():
-                Cita.objects.create(
-                    cliente=request.user,
-                    mascota=mascota,
-                    servicio=servicio,
-                    fecha_hora=fecha_hora_dt,
-                    estado="SOLICITADA",
-                    observaciones=observaciones,
+                list(
+                    Cita.objects.select_for_update().filter(
+                        servicio=servicio,
+                        estado__in=["SOLICITADA", "CONFIRMADA"],
+                    )
                 )
-            messages.success(
-                request,
-                f"Cita solicitada para {mascota.nombre} en '{servicio.nombre}' el {timezone.localtime(fecha_hora_dt):%d/%m/%Y %H:%M}.",
-            )
-            return redirect("agenda:mis_citas")
+                errores = _validar_reglas_cita(request.user, mascota, servicio, fecha_hora_dt)
+                if not errores:
+                    Cita.objects.create(
+                        cliente=request.user,
+                        mascota=mascota,
+                        servicio=servicio,
+                        fecha_hora=fecha_hora_dt,
+                        estado="SOLICITADA",
+                        observaciones=observaciones,
+                    )
+
+            if not errores:
+                cita_local = timezone.localtime(fecha_hora_dt)
+                hora_confirmada_txt = _formatear_hora_ampm(cita_local.time())
+                messages.success(
+                    request,
+                    f"Cita solicitada para {mascota.nombre} en '{servicio.nombre}' el {cita_local:%d/%m/%Y} a las {hora_confirmada_txt}.",
+                )
+                return redirect("agenda:mis_citas")
 
     return render(
         request,
