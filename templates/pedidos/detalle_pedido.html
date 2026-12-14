@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
 
-{% block titulo %}Pedido #{{ pedido.id }}{% endblock %}
+{% block titulo %}Pedido #{{ numero_pedido_cliente|default:pedido.id }}{% endblock %}
 
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1" style="color: var(--patitas-primario);">Pedido #{{ pedido.id }}</h1>
+    <h1 class="h3 fw-bold mb-1" style="color: var(--patitas-primario);">Pedido #{{ numero_pedido_cliente|default:pedido.id }}</h1>
     <p class="text-muted mb-0">
       Realizado el {{ pedido.creado_en|date:"d/m/Y H:i" }} · Estado: <strong>{{ pedido.get_estado_display }}</strong>
     </p>

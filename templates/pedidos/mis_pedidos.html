@@ -26,13 +26,7 @@
         <tbody>
           {% for pedido in pedidos %}
           <tr>
-            <td class="ps-4 fw-semibold">
-              {% if pedido.es_primer_pedido %}
-                Primer pedido
-              {% else %}
-                #{{ pedido.numero_cliente|default:pedido.id }}
-              {% endif %}
-            </td>
+            <td class="ps-4 fw-semibold">#{{ pedido.numero_cliente|default:pedido.id }}</td>
             <td>{{ pedido.creado_en|date:"d/m/Y H:i" }}</td>
             <td><span class="badge etiqueta">{{ pedido.get_estado_display }}</span></td>
             <td>{{ pedido.get_metodo_pago_display }}</td>
