@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from app_agenda.models import Cita
-from app_catalogo.models import Producto
+from app_catalogo.models import Producto, Servicio
 from app_usuarios.decoradores import es_administrador, solo_administrador
 
 from .models import DetallePedido, Pedido
@@ -78,17 +78,93 @@ def _construir_items_carrito(carrito):
     return items, max(Decimal("0.00"), total), bool(ids_a_eliminar)
 
 
+def _construir_servicios_carrito(request):
+    servicios_raw = request.session.get("servicios_carrito")
+    if not isinstance(servicios_raw, list):
+        return [], Decimal("0.00"), False
+
+    servicios_validos = []
+    total_servicios = Decimal("0.00")
+    hubo_cambios = False
+
+    for entrada in servicios_raw:
+        if not isinstance(entrada, dict):
+            hubo_cambios = True
+            continue
+
+        cita_id = entrada.get("cita_id")
+        if not cita_id:
+            hubo_cambios = True
+            continue
+
+        cita = (
+            Cita.objects.filter(pk=cita_id, estado__in=["SOLICITADA", "CONFIRMADA"])
+            .select_related("servicio", "mascota")
+            .first()
+        )
+        if cita is None:
+            hubo_cambios = True
+            continue
+
+        servicio_obj = Servicio.objects.filter(pk=cita.servicio_id).first()
+        precio_base = (
+            _precio_seguro(servicio_obj.precio)
+            if servicio_obj is not None
+            else Decimal("0.00")
+        )
+        if precio_base == Decimal("0.00") and "precio" in entrada:
+            try:
+                precio_sesion = Decimal(str(entrada.get("precio", "0.00")))
+                precio_base = _precio_seguro(precio_sesion)
+            except (InvalidOperation, TypeError, ValueError):
+                precio_base = Decimal("0.00")
+
+        total_servicios += precio_base
+        servicios_validos.append(
+            {
+                "cita_id": cita.id,
+                "servicio_id": cita.servicio_id,
+                "nombre": entrada.get("nombre") or cita.servicio.nombre,
+                "mascota": entrada.get("mascota") or cita.mascota.nombre,
+                "fecha_hora": entrada.get("fecha_hora") or cita.fecha_hora.strftime("%d/%m/%Y %H:%M"),
+                "precio": precio_base,
+                "subtotal": precio_base,
+            }
+        )
+
+    if hubo_cambios:
+        request.session["servicios_carrito"] = [
+            {
+                "cita_id": s["cita_id"],
+                "servicio_id": s["servicio_id"],
+                "nombre": s["nombre"],
+                "mascota": s["mascota"],
+                "fecha_hora": s["fecha_hora"],
+                "precio": str(s["precio"]),
+            }
+            for s in servicios_validos
+        ]
+
+    return servicios_validos, max(Decimal("0.00"), total_servicios), hubo_cambios
+
+
 def ver_carrito(request):
     carrito = _obtener_carrito(request)
-    items, total, hubo_cambios = _construir_items_carrito(carrito)
-    if hubo_cambios:
+    items, total_productos, hubo_cambios_prod = _construir_items_carrito(carrito)
+    servicios_carrito, total_servicios, hubo_cambios_serv = _construir_servicios_carrito(request)
+    if hubo_cambios_prod or hubo_cambios_serv:
         request.session.modified = True
+
+    total = max(Decimal("0.00"), total_productos + total_servicios)
 
     return render(
         request,
         "pedidos/carrito.html",
         {
             "items": items,
+            "servicios_carrito": servicios_carrito,
+            "total_productos": total_productos,
+            "total_servicios": total_servicios,
             "total": total,
         },
     )
@@ -187,6 +263,7 @@ def quitar_del_carrito(request, producto_id):
 @require_POST
 def vaciar_carrito(request):
     request.session["carrito"] = {}
+    request.session["servicios_carrito"] = []
     request.session.modified = True
     messages.info(request, "El carrito quedó vacío.")
     return redirect("pedidos:ver_carrito")
@@ -195,12 +272,15 @@ def vaciar_carrito(request):
 @login_required(login_url="usuarios:login")
 def confirmar_pedido(request):
     carrito = _obtener_carrito(request)
-    items, total, hubo_cambios = _construir_items_carrito(carrito)
-    if hubo_cambios:
+    items, total_productos, hubo_cambios_prod = _construir_items_carrito(carrito)
+    servicios_carrito, total_servicios, hubo_cambios_serv = _construir_servicios_carrito(request)
+    if hubo_cambios_prod or hubo_cambios_serv:
         request.session.modified = True
 
-    if not items:
-        messages.warning(request, "Tu carrito está vacío. Agrega productos antes de confirmar un pedido.")
+    total = max(Decimal("0.00"), total_productos + total_servicios)
+
+    if not items and not servicios_carrito:
+        messages.warning(request, "Tu carrito está vacío. Agrega productos o agenda un servicio antes de confirmar.")
         return redirect("catalogo:lista_productos")
 
     perfil_dir = ""
@@ -244,12 +324,34 @@ def confirmar_pedido(request):
                         total_confirmado += prod_bloqueado.precio * item["cantidad"]
                         lineas_preparadas.append((prod_bloqueado, item["cantidad"]))
 
+                    for serv_item in servicios_carrito:
+                        cita_activa = (
+                            Cita.objects.select_for_update()
+                            .filter(pk=serv_item["cita_id"], estado__in=["SOLICITADA", "CONFIRMADA"])
+                            .select_related("servicio")
+                            .first()
+                        )
+                        if cita_activa is None:
+                            raise ValueError(
+                                f"La cita para '{serv_item['nombre']}' ya no está activa."
+                            )
+                        precio_serv = _precio_seguro(cita_activa.servicio.precio)
+                        total_confirmado += precio_serv
+
+                    notas_finales = notas
+                    if servicios_carrito and not lineas_preparadas:
+                        resumen_serv = ", ".join(
+                            f"{s['nombre']} ({s['mascota']} - {s['fecha_hora']})" for s in servicios_carrito
+                        )
+                        extra_nota = f"Servicios incluidos: {resumen_serv}"
+                        notas_finales = f"{notas} | {extra_nota}".strip(" |") if notas else extra_nota
+
                     pedido = Pedido.objects.create(
                         cliente=request.user,
                         estado="PENDIENTE",
                         metodo_pago=metodo_pago,
                         direccion_entrega=direccion,
-                        notas=notas,
+                        notas=notas_finales,
                         total=max(Decimal("0.00"), total_confirmado),
                     )
 
@@ -265,9 +367,10 @@ def confirmar_pedido(request):
                         prod_bloqueado.save(update_fields=["stock"])
 
                     request.session["carrito"] = {}
+                    request.session["servicios_carrito"] = []
                     request.session.modified = True
 
-                messages.success(request, f"¡Pedido #{pedido.id} confirmado! El inventario fue actualizado.")
+                messages.success(request, f"¡Pedido #{pedido.id} confirmado! El inventario y tus servicios quedaron registrados.")
                 return redirect("pedidos:detalle_pedido", pedido_id=pedido.id)
 
             except ValueError as exc:
@@ -278,6 +381,9 @@ def confirmar_pedido(request):
         "pedidos/confirmar_pedido.html",
         {
             "items": items,
+            "servicios_carrito": servicios_carrito,
+            "total_productos": total_productos,
+            "total_servicios": total_servicios,
             "total": total,
             "direccion_entrega": direccion,
             "metodo_pago": metodo_pago,

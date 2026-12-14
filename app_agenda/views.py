@@ -1,4 +1,5 @@
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -140,6 +141,7 @@ def agendar(request, servicio_id):
             errores = _validar_reglas_cita(request.user, mascota, servicio, fecha_hora_dt)
 
         if not errores and mascota is not None and fecha_hora_dt is not None:
+            cita_creada = None
             with transaction.atomic():
                 list(
                     Cita.objects.select_for_update().filter(
@@ -149,7 +151,7 @@ def agendar(request, servicio_id):
                 )
                 errores = _validar_reglas_cita(request.user, mascota, servicio, fecha_hora_dt)
                 if not errores:
-                    Cita.objects.create(
+                    cita_creada = Cita.objects.create(
                         cliente=request.user,
                         mascota=mascota,
                         servicio=servicio,
@@ -158,12 +160,38 @@ def agendar(request, servicio_id):
                         observaciones=observaciones,
                     )
 
-            if not errores:
+            if not errores and cita_creada is not None:
                 cita_local = timezone.localtime(fecha_hora_dt)
                 hora_confirmada_txt = _formatear_hora_ampm(cita_local.time())
+                precio_servicio = (
+                    servicio.precio
+                    if servicio.precio is not None and servicio.precio >= Decimal("0.00")
+                    else Decimal("0.00")
+                )
+
+                servicios_carrito = request.session.get("servicios_carrito")
+                if not isinstance(servicios_carrito, list):
+                    servicios_carrito = []
+
+                servicios_carrito = [
+                    item for item in servicios_carrito if item.get("cita_id") != cita_creada.id
+                ]
+                servicios_carrito.append(
+                    {
+                        "cita_id": cita_creada.id,
+                        "servicio_id": servicio.id,
+                        "nombre": servicio.nombre,
+                        "mascota": mascota.nombre,
+                        "fecha_hora": f"{cita_local:%d/%m/%Y} {hora_confirmada_txt}",
+                        "precio": str(precio_servicio),
+                    }
+                )
+                request.session["servicios_carrito"] = servicios_carrito
+                request.session.modified = True
+
                 messages.success(
                     request,
-                    f"Cita solicitada para {mascota.nombre} en '{servicio.nombre}' el {cita_local:%d/%m/%Y} a las {hora_confirmada_txt}.",
+                    f"Cita solicitada para {mascota.nombre} en '{servicio.nombre}' el {cita_local:%d/%m/%Y} a las {hora_confirmada_txt} y agregada al carrito.",
                 )
                 return redirect("agenda:mis_citas")
 
@@ -198,5 +226,13 @@ def cancelar_cita(request, cita_id):
     else:
         cita.estado = "CANCELADA"
         cita.save(update_fields=["estado"])
+
+        servicios_carrito = request.session.get("servicios_carrito")
+        if isinstance(servicios_carrito, list):
+            request.session["servicios_carrito"] = [
+                item for item in servicios_carrito if item.get("cita_id") != cita.id
+            ]
+            request.session.modified = True
+
         messages.success(request, f"La cita de {cita.mascota.nombre} fue cancelada.")
     return redirect("agenda:mis_citas")
