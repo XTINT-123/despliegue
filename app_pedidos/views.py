@@ -368,6 +368,7 @@ def confirmar_pedido(request):
                             tipo_item="PRODUCTO",
                             producto=prod_bloqueado,
                             servicio=None,
+                            cita=None,
                             nombre_producto=prod_bloqueado.nombre,
                             precio_unitario=prod_bloqueado.precio,
                             cantidad=cantidad,
@@ -376,16 +377,17 @@ def confirmar_pedido(request):
                         prod_bloqueado.save(update_fields=["stock"])
 
                     for serv_conf in servicios_confirmados:
+                        cita_obj = serv_conf["cita"]
                         DetallePedido.objects.create(
                             pedido=pedido,
                             tipo_item="SERVICIO",
                             producto=None,
                             servicio=serv_conf["servicio"],
-                            nombre_producto=f"{serv_conf['nombre']} ({serv_conf['mascota']} - {serv_conf['fecha_hora']})"[:120],
+                            cita=cita_obj,
+                            nombre_producto=serv_conf["nombre"][:120],
                             precio_unitario=serv_conf["precio"],
                             cantidad=1,
                         )
-                        cita_obj = serv_conf["cita"]
                         cita_obj.pagada = True
                         cita_obj.save(update_fields=["pagada"])
 
@@ -425,7 +427,10 @@ def mis_pedidos(request):
 
 @login_required(login_url="usuarios:login")
 def detalle_pedido(request, pedido_id):
-    pedido = get_object_or_404(Pedido.objects.prefetch_related("detalles"), pk=pedido_id)
+    pedido = get_object_or_404(
+        Pedido.objects.prefetch_related("detalles__cita__mascota", "detalles__cita__servicio", "detalles__servicio"),
+        pk=pedido_id,
+    )
     if pedido.cliente != request.user and not es_administrador(request.user):
         raise Http404("Pedido no encontrado.")
     return render(request, "pedidos/detalle_pedido.html", {"pedido": pedido})

@@ -70,6 +70,13 @@ class DetallePedido(models.Model):
         null=True,
         blank=True,
     )
+    cita = models.ForeignKey(
+        "app_agenda.Cita",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_pedido",
+    )
     nombre_producto = models.CharField(max_length=120)
     precio_unitario = models.DecimalField(
         max_digits=10,
