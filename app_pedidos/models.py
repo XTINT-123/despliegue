@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 
-from app_catalogo.models import Producto
+from app_catalogo.models import Producto, Servicio
 
 
 class Pedido(models.Model):
@@ -51,8 +51,25 @@ class Pedido(models.Model):
 
 
 class DetallePedido(models.Model):
+    TIPOS_ITEM = [
+        ("PRODUCTO", "Producto"),
+        ("SERVICIO", "Servicio"),
+    ]
+
     pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name="detalles")
-    producto = models.ForeignKey(Producto, on_delete=models.PROTECT)
+    tipo_item = models.CharField(max_length=10, choices=TIPOS_ITEM, default="PRODUCTO")
+    producto = models.ForeignKey(
+        Producto,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
+    servicio = models.ForeignKey(
+        Servicio,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
     nombre_producto = models.CharField(max_length=120)
     precio_unitario = models.DecimalField(
         max_digits=10,
@@ -76,6 +93,8 @@ class DetallePedido(models.Model):
             errores["precio_unitario"] = "El precio unitario no puede ser negativo."
         if self.cantidad is not None and self.cantidad < 1:
             errores["cantidad"] = "La cantidad debe ser al menos 1."
+        if not self.producto_id and not self.servicio_id:
+            errores["__all__"] = "El detalle debe asociarse a un producto o a un servicio."
         if errores:
             raise ValidationError(errores)
 
