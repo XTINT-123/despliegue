@@ -421,8 +421,24 @@ def confirmar_pedido(request):
 
 @login_required(login_url="usuarios:login")
 def mis_pedidos(request):
-    pedidos = Pedido.objects.filter(cliente=request.user).prefetch_related("detalles")
-    return render(request, "pedidos/mis_pedidos.html", {"pedidos": pedidos})
+    pedidos_qs = list(
+        Pedido.objects.filter(cliente=request.user)
+        .order_by("creado_en", "pk")
+        .prefetch_related("detalles")
+    )
+    total_pedidos = len(pedidos_qs)
+    for idx, pedido_obj in enumerate(pedidos_qs, start=1):
+        pedido_obj.numero_cliente = idx
+        pedido_obj.es_primer_pedido = idx == 1
+    pedidos = list(reversed(pedidos_qs))
+    return render(
+        request,
+        "pedidos/mis_pedidos.html",
+        {
+            "pedidos": pedidos,
+            "total_pedidos": total_pedidos,
+        },
+    )
 
 
 @login_required(login_url="usuarios:login")
@@ -433,7 +449,20 @@ def detalle_pedido(request, pedido_id):
     )
     if pedido.cliente != request.user and not es_administrador(request.user):
         raise Http404("Pedido no encontrado.")
-    return render(request, "pedidos/detalle_pedido.html", {"pedido": pedido})
+
+    numero_pedido_cliente = Pedido.objects.filter(
+        cliente=pedido.cliente,
+        pk__lte=pedido.pk,
+    ).count()
+
+    return render(
+        request,
+        "pedidos/detalle_pedido.html",
+        {
+            "pedido": pedido,
+            "numero_pedido_cliente": numero_pedido_cliente,
+        },
+    )
 
 
 @solo_administrador
