@@ -3,12 +3,38 @@
 {% block titulo %}Inicio{% endblock %}
 
 {% block contenido %}
-<section class="portada text-center mb-5">
-  <h1 class="display-5 fw-bold">Todo para su mejor amigo, en Cali</h1>
-  <p class="lead mb-4">Alimento, accesorios y servicios de peluquería, veterinaria y paseos con cita.</p>
-  <div class="d-flex justify-content-center gap-3 flex-wrap">
-    <a href="{% url 'catalogo:lista_productos' %}" class="btn btn-light fw-semibold px-4">Ver productos</a>
-    <a href="{% url 'catalogo:lista_servicios' %}" class="btn btn-outline-light fw-semibold px-4">Ver servicios</a>
+<section class="portada my-4">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-8 text-center text-lg-start">
+      <span class="badge portada-pill mb-3">Patitas del Valle · Cali</span>
+      <h1 class="display-5 fw-bold mb-2">
+        Más patitas felices, menos vueltas en Cali
+      </h1>
+      <p class="lead mb-4 portada-subtexto">
+        Pide concentrado, snacks y accesorios o agenda baño, consulta y paseos en un solo lugar.
+      </p>
+      <div class="d-flex justify-content-center justify-content-lg-start flex-wrap gap-2">
+        <a href="{% url 'catalogo:lista_productos' %}" class="btn btn-outline-light btn-lg px-4">
+          Ver productos
+        </a>
+        <a href="{% url 'catalogo:lista_servicios' %}" class="btn btn-outline-light btn-lg px-4">
+          Ver servicios
+        </a>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="portada-panel p-3 p-md-4 text-start">
+        <div class="portada-dato mb-3">
+          <div class="fw-bold">Tienda al día</div>
+          <div class="small">Alimento, snacks, pecheras y cuidado sin salir de casa</div>
+        </div>
+        <div class="portada-dato">
+          <div class="fw-bold">Citas con agenda</div>
+          <div class="small">Peluquería, atención veterinaria y paseos programados</div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 {% endblock %}
