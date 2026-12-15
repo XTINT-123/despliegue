@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block titulo %}Catálogo de productos{% endblock %}
 
@@ -46,8 +47,14 @@
     <div class="card tarjeta-producto h-100">
       {% if producto.imagen %}
       <img src="{{ producto.imagen.url }}" class="card-img-top imagen-producto" alt="{{ producto.nombre }}">
-      {% else %}
-      <div class="sin-imagen">🦴</div>
+      {% elif producto.nombre == "Concentrado Adulto Cordero 15 kg" %}
+      <img src="{% static 'img/concentrado cordero.jpeg' %}" class="card-img-top imagen-producto" alt="{{ producto.nombre }}">
+      {% elif producto.nombre == "Pechera Acolchada Reflectiva" %}
+      <img src="{% static 'img/pechera.jfif' %}" class="card-img-top imagen-producto" alt="{{ producto.nombre }}">
+      {% elif producto.nombre == "Shampoo Neutro Avena y Manzanilla" %}
+      <img src="{% static 'img/shampoo.jfif' %}" class="card-img-top imagen-producto" alt="{{ producto.nombre }}">
+      {% elif producto.nombre == "Snack Natural de Pollo Deshidratado" %}
+      <img src="{% static 'img/snack.jfif' %}" class="card-img-top imagen-producto" alt="{{ producto.nombre }}">
       {% endif %}
       <div class="card-body d-flex flex-column">
         <div class="mb-2">
@@ -73,3 +80,4 @@
 <div class="alert alert-info">No encontramos productos con ese filtro. Prueba limpiando la búsqueda.</div>
 {% endif %}
 {% endblock %}
+
