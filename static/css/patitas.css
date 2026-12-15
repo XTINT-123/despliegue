@@ -40,8 +40,10 @@ body {
 }
 
 .imagen-producto {
-  height: 185px;
+  height: 210px;
+  width: 100%;
   object-fit: cover;
+  object-position: center top;
   background-color: #e6eff5;
 }
 
