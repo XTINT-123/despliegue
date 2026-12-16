@@ -24,7 +24,10 @@
           </div>
 
           <div class="mb-3">
-            <label for="password" class="form-label">Contraseña</label>
+            <div class="d-flex justify-content-between align-items-center">
+              <label for="password" class="form-label mb-1">Contraseña</label>
+              <a href="{% url 'usuarios:password_reset' %}" class="small text-decoration-none">¿Olvidaste tu contraseña?</a>
+            </div>
             <input type="password" class="form-control" id="password" name="password" required>
           </div>
 

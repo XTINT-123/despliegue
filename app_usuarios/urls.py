@@ -10,4 +10,5 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("perfil/", views.perfil_view, name="perfil"),
     path("mascotas/nueva/", views.nueva_mascota_view, name="nueva_mascota"),
+    path("recuperar-contrasena/", views.recuperar_contrasena_view, name="password_reset"),
 ]

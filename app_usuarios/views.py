@@ -236,3 +236,61 @@ def nueva_mascota_view(request):
             "errores": errores,
         },
     )
+
+
+def recuperar_contrasena_view(request):
+    datos = {
+        "username": "",
+        "email": "",
+    }
+    errores = []
+
+    if request.method == "POST":
+        datos["username"] = request.POST.get("username", "").strip()
+        datos["email"] = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "")
+        password2 = request.POST.get("password2", "")
+
+        if not datos["username"]:
+            errores.append("Ingresa tu nombre de usuario.")
+        if not datos["email"]:
+            errores.append("Ingresa tu correo electrónico registrado.")
+
+        usuario = None
+        if not errores:
+            usuario = (
+                User.objects.filter(
+                    username__iexact=datos["username"],
+                    email__iexact=datos["email"],
+                ).first()
+            )
+            if usuario is None:
+                errores.append("No encontramos una cuenta que coincida con ese usuario y correo.")
+
+        if not password or not password.strip():
+            errores.append("Debes ingresar una contraseña válida (no solo espacios).")
+        elif password != password2:
+            errores.append("Las contraseñas no coinciden.")
+        elif usuario is not None:
+            try:
+                validate_password(password, user=usuario)
+            except ValidationError as exc:
+                errores.extend(exc.messages)
+
+        if not errores and usuario is not None:
+            usuario.set_password(password)
+            usuario.save()
+            messages.success(
+                request,
+                "¡Contraseña actualizada! Ya puedes iniciar sesión con tu nueva clave.",
+            )
+            return redirect("usuarios:login")
+
+    return render(
+        request,
+        "usuarios/recuperar_contrasena.html",
+        {
+            "datos": datos,
+            "errores": errores,
+        },
+    )
