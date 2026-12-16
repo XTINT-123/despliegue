@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Recuperar usuario{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-5 col-md-7">
+    <div class="card tarjeta-producto">
+      <div class="card-body p-4">
+        <h1 class="h3 fw-bold mb-1" style="color: var(--patitas-primario);">Recuperar usuario</h1>
+        <p class="text-muted mb-4">Ingresa el correo con el que te registraste para consultar tu nombre de usuario.</p>
+
+        {% include 'incluidos/errores.html' %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="email" class="form-label">Correo electrónico *</label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ email }}" required>
+          </div>
+
+          <div class="d-grid mt-4">
+            <button type="submit" class="btn btn-primary btn-lg">Consultar usuario</button>
+          </div>
+        </form>
+
+        <p class="text-center text-muted mt-3 mb-0">
+          <a href="{% url 'usuarios:login' %}">Volver a iniciar sesión</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

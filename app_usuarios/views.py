@@ -302,3 +302,34 @@ def recuperar_contrasena_view(request):
             "errores": errores,
         },
     )
+
+
+
+def recuperar_usuario_view(request):
+    email = ""
+    errores = []
+
+    if request.method == "POST":
+        email = request.POST.get("email", "").strip()
+
+        if not email:
+            errores.append("Ingresa tu correo electrónico registrado.")
+        else:
+            usuario = User.objects.filter(email__iexact=email).first()
+            if usuario is None:
+                errores.append("No encontramos una cuenta registrada con ese correo electrónico.")
+            else:
+                messages.info(
+                    request,
+                    f"Tu nombre de usuario registrado es: {usuario.username}",
+                )
+                return redirect("usuarios:login")
+
+    return render(
+        request,
+        "usuarios/recuperar_usuario.html",
+        {
+            "email": email,
+            "errores": errores,
+        },
+    )
