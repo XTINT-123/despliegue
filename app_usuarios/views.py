@@ -34,7 +34,7 @@ def _validar_datos_contacto(datos, errores):
         errores.append("El barrio es obligatorio.")
 
 
-def validar_registro(datos, password, password2):
+def validar_registro(datos, email2, password, password2):
     """Devuelve una lista con los mensajes de error (vacía si todo está bien)."""
     errores = []
 
@@ -53,6 +53,8 @@ def validar_registro(datos, password, password2):
     correo = datos["email"]
     if "@" not in correo or "." not in correo.split("@")[-1]:
         errores.append("El correo electrónico no es válido.")
+    elif correo.lower() != email2.lower():
+        errores.append("Los correos electrónicos no coinciden.")
     elif User.objects.filter(email__iexact=correo).exists():
         errores.append("Ese correo electrónico ya está registrado.")
 
@@ -73,15 +75,17 @@ def validar_registro(datos, password, password2):
 
 def registro_view(request):
     datos = {campo: "" for campo in CAMPOS_REGISTRO}
+    email2 = ""
     errores = []
 
     if request.method == "POST":
         for campo in CAMPOS_REGISTRO:
             datos[campo] = request.POST.get(campo, "").strip()
+        email2 = request.POST.get("email2", "").strip()
         password = request.POST.get("password", "")
         password2 = request.POST.get("password2", "")
 
-        errores = validar_registro(datos, password, password2)
+        errores = validar_registro(datos, email2, password, password2)
         if not errores:
             usuario = User.objects.create_user(
                 username=datos["username"],
@@ -101,7 +105,11 @@ def registro_view(request):
             messages.success(request, f"¡Bienvenido a Patitas del Valle, {usuario.first_name}!")
             return redirect("inicio")
 
-    return render(request, "usuarios/registro.html", {"datos": datos, "errores": errores})
+    return render(
+        request,
+        "usuarios/registro.html",
+        {"datos": datos, "email2": email2, "errores": errores},
+    )
 
 
 def login_view(request):
